@@ -1,89 +1,88 @@
-// Wait until the whole page has loaded before running anything
-document.addEventListener("DOMContentLoaded", function () {
-
-  // ========== GRAB THE ELEMENTS WE NEED ==========
-  const navbar   = document.getElementById("mainNav");
-  const navMenu  = document.getElementById("navMenu");
-  const navLinks = document.querySelectorAll("#navMenu .nav-link");
-  const sections = document.querySelectorAll("section[id], header[id]");
+// Find the parts of the page we need 
+var navbar = document.getElementById("mainNav");
+var navMenu = document.getElementById("navMenu");
+var navLinks = document.querySelectorAll(".nav-link");
+var sections = document.querySelectorAll("section, header");
+var numbers = document.querySelectorAll("[data-count]");
 
 
-  // ========== 1. CLOSE THE MOBILE MENU AFTER CLICKING A LINK ==========
-  navLinks.forEach(function (link) {
-    link.addEventListener("click", function () {
-      // "show" is the class Bootstrap adds while the menu is open
-      if (navMenu.classList.contains("show")) {
-        bootstrap.Collapse.getOrCreateInstance(navMenu).hide();
-      }
-    });
-  });
-
-
-  // ========== 2. NAVBAR SHADOW + ACTIVE LINK WHILE SCROLLING ==========
-  function handleScroll() {
-    // a) Add a shadow once we've scrolled down a little
-    if (window.scrollY > 50) {
-      navbar.classList.add("navbar-scrolled");
-    } else {
-      navbar.classList.remove("navbar-scrolled");
+//  Close the mobile menu when a link is clicked 
+for (var i = 0; i < navLinks.length; i++) {
+  navLinks[i].addEventListener("click", function () {
+    
+    if (navMenu.classList.contains("show")) {
+      bootstrap.Collapse.getOrCreateInstance(navMenu).hide();
     }
+  });
+}
 
-    // b) Work out which section is currently in view
-    let currentId = "home";
-    const scrollPosition = window.scrollY + 120;   // 120 = a little offset for the navbar
 
-    sections.forEach(function (section) {
-      if (scrollPosition >= section.offsetTop) {
-        currentId = section.id;
-      }
-    });
+// ===== 2. Everything that happens when the page scrolls =====
+function handleScroll() {
 
-    // c) Highlight the link that matches that section
-    navLinks.forEach(function (link) {
-      const isCurrent = link.getAttribute("href") === "#" + currentId;
-      link.classList.toggle("active", isCurrent);
-    });
+
+  if (window.scrollY > 50) {
+    navbar.classList.add("navbar-scrolled");
+  } else {
+    navbar.classList.remove("navbar-scrolled");
   }
 
-  window.addEventListener("scroll", handleScroll);
-  handleScroll();   // run once on load so the right link starts highlighted
 
+  var currentSection = "home";
 
-  // ========== 3. COUNT-UP NUMBERS IN THE ABOUT SECTION ==========
-  const counters = document.querySelectorAll("[data-count]");
-  let countersStarted = false;
-
-  function runCounters() {
-    counters.forEach(function (counter) {
-      const target = Number(counter.dataset.count);   // reads data-count="120"
-      const duration = 1500;                          // total time: 1.5 seconds
-      const startTime = performance.now();
-
-      function update(now) {
-        
-        const progress = Math.min((now - startTime) / duration, 1);
-        counter.textContent = Math.floor(progress * target) + "+";
-
-        if (progress < 1) {
-          requestAnimationFrame(update);   // keep going until finished
-        }
-      }
-
-      requestAnimationFrame(update);
-    });
+  for (var i = 0; i < sections.length; i++) {
+    if (window.scrollY + 120 >= sections[i].offsetTop) {
+      currentSection = sections[i].id;
+    }
   }
 
-  const statsArea = document.querySelector(".stat-box");
+ 
+  for (var j = 0; j < navLinks.length; j++) {
+    navLinks[j].classList.remove("active");
 
-  if (statsArea) {
-    const observer = new IntersectionObserver(function (entries) {
-      if (entries[0].isIntersecting && !countersStarted) {
-        countersStarted = true;   
-        runCounters();
-      }
-    }, { threshold: 0.4 });      
-
-    observer.observe(statsArea);
+    if (navLinks[j].getAttribute("href") === "#" + currentSection) {
+      navLinks[j].classList.add("active");
+    }
   }
 
-});
+  
+  startCounters();
+}
+
+window.addEventListener("scroll", handleScroll);
+handleScroll();  
+
+
+
+var countersStarted = false;
+
+function startCounters() {
+  if (countersStarted) {
+    return;   
+  }
+
+ 
+  var position = numbers[0].getBoundingClientRect().top;
+
+  if (position < window.innerHeight) {
+    countersStarted = true;
+
+    for (var i = 0; i < numbers.length; i++) {
+      countUp(numbers[i]);
+    }
+  }
+}
+
+function countUp(element) {
+  var target = Number(element.getAttribute("data-count"));
+  var current = 0;
+
+  var timer = setInterval(function () {
+    current = current + 1;
+    element.textContent = current + "+";
+
+    if (current >= target) {
+      clearInterval(timer);  
+    }
+  }, 20);   
+}
